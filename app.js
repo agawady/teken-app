@@ -428,10 +428,14 @@ function buildCategoryTabs(activeCategory = "Alles") {
   categoryTabs.innerHTML = "";
 
   for (const cat of categories) {
+    const count =
+      cat === "Alles"
+        ? loadedTemplates.length
+        : loadedTemplates.filter((t) => t.category === cat).length;
     const tab = document.createElement("button");
     tab.type = "button";
     tab.className = "category-tab" + (cat === activeCategory ? " active" : "");
-    tab.textContent = cat;
+    tab.textContent = `${cat} (${count})`;
     tab.addEventListener("click", () => {
       buildCategoryTabs(cat);
       buildTemplateGallery(cat);
@@ -498,6 +502,7 @@ levelTabButtons.forEach((btn) => {
 
 templatesBtn.addEventListener("click", () => {
   templateModal.classList.remove("hidden");
+  loadCentralTemplates();
 });
 
 closeModalBtn.addEventListener("click", () => {
@@ -531,7 +536,8 @@ nextStepBtn.addEventListener("click", () => {
 });
 
 async function loadCentralTemplates() {
-  const urls = [REMOTE_TEMPLATES_URL, "./templates.json"];
+  const bust = `?v=${Date.now()}`;
+  const urls = [`${REMOTE_TEMPLATES_URL}${bust}`, `./templates.json${bust}`];
   for (const url of urls) {
     try {
       const response = await fetch(url, { cache: "no-store" });
