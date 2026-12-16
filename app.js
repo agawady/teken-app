@@ -15,6 +15,7 @@ const templatesBtn = document.getElementById("templatesBtn");
 const templateModal = document.getElementById("templateModal");
 const closeModalBtn = document.getElementById("closeModalBtn");
 const categoryTabs = document.getElementById("categoryTabs");
+const levelTabButtons = Array.from(document.querySelectorAll(".level-tab"));
 const templateGrid = document.getElementById("templateGrid");
 
 const stepGuideBar = document.getElementById("stepGuideBar");
@@ -409,6 +410,17 @@ function closeGuide() {
 const REMOTE_TEMPLATES_URL = "https://agawady.github.io/teken-app/templates.json";
 let loadedTemplates = typeof DRAWING_TEMPLATES !== "undefined" ? DRAWING_TEMPLATES : [];
 let currentCategory = "Alles";
+let currentLevel = "makkelijk";
+
+function getTemplateSteps(tpl, level = currentLevel) {
+  if (tpl.levels && tpl.levels[level] && tpl.levels[level].length > 0) {
+    return tpl.levels[level];
+  }
+  if (tpl.levels && tpl.levels.makkelijk) {
+    return tpl.levels.makkelijk;
+  }
+  return tpl.steps || [];
+}
 
 function buildCategoryTabs(activeCategory = "Alles") {
   currentCategory = activeCategory;
@@ -437,6 +449,7 @@ function buildTemplateGallery(filterCategory = "Alles") {
       : loadedTemplates.filter((t) => t.category === filterCategory);
 
   for (const tpl of list) {
+    const steps = getTemplateSteps(tpl, currentLevel);
     const card = document.createElement("button");
     card.type = "button";
     card.className = "template-card";
@@ -448,11 +461,11 @@ function buildTemplateGallery(filterCategory = "Alles") {
 
     const pCtx = preview.getContext("2d");
     pCtx.strokeStyle = "#1e293b";
-    pCtx.lineWidth = 3;
+    pCtx.lineWidth = 2.6;
     pCtx.lineCap = "round";
     pCtx.lineJoin = "round";
-    const t = { size: 80, offsetX: 10, offsetY: 10 };
-    for (const step of tpl.steps) {
+    const t = { size: 84, offsetX: 8, offsetY: 8 };
+    for (const step of steps) {
       for (const stroke of step.strokes) {
         drawNormalizedStroke(pCtx, stroke, t, 1);
       }
@@ -464,15 +477,24 @@ function buildTemplateGallery(filterCategory = "Alles") {
 
     const catEl = document.createElement("span");
     catEl.className = "template-cat";
-    catEl.textContent = `${tpl.category} • ${tpl.steps.length} stappen`;
+    const levelLabel = currentLevel === "moeilijk" ? "Moeilijk" : "Makkelijk";
+    catEl.textContent = `${levelLabel} • ${steps.length} stappen`;
 
     card.appendChild(preview);
     card.appendChild(nameEl);
     card.appendChild(catEl);
-    card.addEventListener("click", () => startTemplate(tpl));
+    card.addEventListener("click", () => startTemplate({ ...tpl, steps }));
     templateGrid.appendChild(card);
   }
 }
+
+levelTabButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    currentLevel = btn.dataset.level;
+    levelTabButtons.forEach((b) => b.classList.toggle("active", b === btn));
+    buildTemplateGallery(currentCategory);
+  });
+});
 
 templatesBtn.addEventListener("click", () => {
   templateModal.classList.remove("hidden");
