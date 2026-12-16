@@ -406,9 +406,13 @@ function closeGuide() {
   updateGuideUI();
 }
 
+const REMOTE_TEMPLATES_URL = "https://agawady.github.io/teken-app/templates.json";
+let loadedTemplates = typeof DRAWING_TEMPLATES !== "undefined" ? DRAWING_TEMPLATES : [];
+let currentCategory = "Alles";
+
 function buildCategoryTabs(activeCategory = "Alles") {
-  if (typeof DRAWING_TEMPLATES === "undefined") return;
-  const categories = ["Alles", ...new Set(DRAWING_TEMPLATES.map((t) => t.category))];
+  currentCategory = activeCategory;
+  const categories = ["Alles", ...new Set(loadedTemplates.map((t) => t.category))];
   categoryTabs.innerHTML = "";
 
   for (const cat of categories) {
@@ -425,13 +429,12 @@ function buildCategoryTabs(activeCategory = "Alles") {
 }
 
 function buildTemplateGallery(filterCategory = "Alles") {
-  if (typeof DRAWING_TEMPLATES === "undefined") return;
   templateGrid.innerHTML = "";
 
   const list =
     filterCategory === "Alles"
-      ? DRAWING_TEMPLATES
-      : DRAWING_TEMPLATES.filter((t) => t.category === filterCategory);
+      ? loadedTemplates
+      : loadedTemplates.filter((t) => t.category === filterCategory);
 
   for (const tpl of list) {
     const card = document.createElement("button");
@@ -505,7 +508,27 @@ nextStepBtn.addEventListener("click", () => {
   }
 });
 
+async function loadCentralTemplates() {
+  const urls = [REMOTE_TEMPLATES_URL, "./templates.json"];
+  for (const url of urls) {
+    try {
+      const response = await fetch(url, { cache: "no-store" });
+      if (!response.ok) continue;
+      const data = await response.json();
+      if (data && Array.isArray(data.templates) && data.templates.length > 0) {
+        loadedTemplates = data.templates;
+        buildCategoryTabs(currentCategory);
+        buildTemplateGallery(currentCategory);
+        return;
+      }
+    } catch {
+      // Offline or unreachable: keep local fallback templates
+    }
+  }
+}
+
 closeGuideBtn.addEventListener("click", closeGuide);
 
 buildCategoryTabs("Alles");
 buildTemplateGallery("Alles");
+loadCentralTemplates();

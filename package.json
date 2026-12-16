@@ -1,0 +1,17 @@
+{
+  "name": "teken-app",
+  "version": "1.0.0",
+  "description": "Touch-friendly drawing app for Web, Android (Samsung), and iOS (Apple)",
+  "scripts": {
+    "prepare:www": "node scripts/prepare-www.js",
+    "cap:sync": "npm run prepare:www && npx cap sync"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/ios": "^6.2.0"
+  }
+}
