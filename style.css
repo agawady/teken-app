@@ -469,6 +469,8 @@ body {
     left: 8px;
     right: 8px;
     gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
   }
 
   .size-picker,
@@ -479,15 +481,16 @@ body {
 
   .size-btn,
   .action-btn {
-    width: 34px;
-    height: 34px;
+    width: 30px;
+    height: 30px;
   }
 
   .action-btn-guide,
   .action-btn-label {
     width: auto;
-    padding: 0 10px;
-    font-size: 13px;
+    padding: 0 9px;
+    gap: 4px;
+    font-size: 12px;
   }
 
   .step-guide-bar {
@@ -498,19 +501,37 @@ body {
   }
 
   .bottom-toolbar {
-    justify-content: flex-start;
-    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
-    gap: 10px;
+    justify-content: space-between;
+    overflow-x: visible;
+    padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+
+  .colors-group {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    padding: 4px 2px;
+    gap: 8px;
   }
 
   .color-btn {
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
+  }
+
+  .divider {
+    height: 30px;
+  }
+
+  .tools-group {
+    gap: 6px;
   }
 
   .tool-btn {
-    padding: 0 12px;
-    height: 42px;
-    font-size: 14px;
+    padding: 0 10px;
+    height: 40px;
+    font-size: 13px;
+    gap: 5px;
   }
 }
