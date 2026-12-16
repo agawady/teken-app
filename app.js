@@ -1,0 +1,511 @@
+const canvas = document.getElementById("drawingCanvas");
+const ctx = canvas.getContext("2d");
+const guideCanvas = document.getElementById("guideCanvas");
+const guideCtx = guideCanvas.getContext("2d");
+
+const colorButtons = Array.from(document.querySelectorAll(".color-btn"));
+const sizeButtons = Array.from(document.querySelectorAll(".size-btn"));
+const penBtn = document.getElementById("penBtn");
+const eraserBtn = document.getElementById("eraserBtn");
+const undoBtn = document.getElementById("undoBtn");
+const clearBtn = document.getElementById("clearBtn");
+const saveBtn = document.getElementById("saveBtn");
+
+const templatesBtn = document.getElementById("templatesBtn");
+const templateModal = document.getElementById("templateModal");
+const closeModalBtn = document.getElementById("closeModalBtn");
+const categoryTabs = document.getElementById("categoryTabs");
+const templateGrid = document.getElementById("templateGrid");
+
+const stepGuideBar = document.getElementById("stepGuideBar");
+const stepBadge = document.getElementById("stepBadge");
+const stepText = document.getElementById("stepText");
+const replayStepBtn = document.getElementById("replayStepBtn");
+const prevStepBtn = document.getElementById("prevStepBtn");
+const nextStepBtn = document.getElementById("nextStepBtn");
+const closeGuideBtn = document.getElementById("closeGuideBtn");
+
+const state = {
+  color: "#1e1e24",
+  size: 10,
+  tool: "pen", // "pen" | "eraser"
+  isDrawing: false,
+  activePointerId: null,
+  lastPoint: null,
+  history: [],
+  maxHistory: 25,
+};
+
+const guideState = {
+  template: null,
+  stepIndex: 0,
+  animFrameId: null,
+};
+
+function getCanvasPoint(event) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: event.clientX - rect.left,
+    y: event.clientY - rect.top,
+  };
+}
+
+function saveHistory() {
+  if (canvas.width === 0 || canvas.height === 0) return;
+  const snapshot = canvas.toDataURL("image/png");
+  state.history.push(snapshot);
+  if (state.history.length > state.maxHistory) {
+    state.history.shift();
+  }
+  undoBtn.disabled = state.history.length <= 1;
+}
+
+function restoreSnapshot(dataUrl) {
+  const img = new Image();
+  img.onload = () => {
+    const dpr = window.devicePixelRatio || 1;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    ctx.restore();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  img.src = dataUrl;
+}
+
+function resizeCanvas() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const width = Math.max(1, Math.floor(rect.width));
+  const height = Math.max(1, Math.floor(rect.height));
+
+  let previousDrawing = null;
+  if (canvas.width > 0 && canvas.height > 0) {
+    previousDrawing = canvas.toDataURL("image/png");
+  }
+
+  canvas.width = Math.floor(width * dpr);
+  canvas.height = Math.floor(height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  guideCanvas.width = Math.floor(width * dpr);
+  guideCanvas.height = Math.floor(height * dpr);
+  guideCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, width, height);
+
+  if (previousDrawing) {
+    const img = new Image();
+    img.onload = () => {
+      ctx.drawImage(img, 0, 0, width, height);
+    };
+    img.src = previousDrawing;
+  } else {
+    saveHistory();
+  }
+
+  if (typeof renderGuideStatic === "function" && guideState.template) {
+    renderGuideStatic();
+  }
+}
+
+function getActiveStrokeColor() {
+  return state.tool === "eraser" ? "#ffffff" : state.color;
+}
+
+function getActiveStrokeSize() {
+  return state.tool === "eraser" ? Math.max(state.size * 2.2, 20) : state.size;
+}
+
+function drawDot(point) {
+  ctx.save();
+  ctx.fillStyle = getActiveStrokeColor();
+  ctx.beginPath();
+  ctx.arc(point.x, point.y, getActiveStrokeSize() / 2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawSegment(from, to) {
+  ctx.save();
+  ctx.strokeStyle = getActiveStrokeColor();
+  ctx.lineWidth = getActiveStrokeSize();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(from.x, from.y);
+  ctx.lineTo(to.x, to.y);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function setTool(tool) {
+  state.tool = tool;
+  penBtn.classList.toggle("active", tool === "pen");
+  eraserBtn.classList.toggle("active", tool === "eraser");
+}
+
+function setColor(color, activeButton) {
+  state.color = color;
+  colorButtons.forEach((btn) => btn.classList.toggle("active", btn === activeButton));
+  // Zodra je een kleur aanraakt, ga meteen terug naar de pen zodat je direct kan tekenen
+  setTool("pen");
+}
+
+// Pointer Events (werkt voor vingers, stylus én muis)
+canvas.addEventListener("pointerdown", (event) => {
+  if (state.isDrawing) return;
+  event.preventDefault();
+  canvas.setPointerCapture(event.pointerId);
+
+  state.isDrawing = true;
+  state.activePointerId = event.pointerId;
+  const point = getCanvasPoint(event);
+  state.lastPoint = point;
+  drawDot(point);
+});
+
+canvas.addEventListener("pointermove", (event) => {
+  if (!state.isDrawing || event.pointerId !== state.activePointerId) return;
+  event.preventDefault();
+
+  const point = getCanvasPoint(event);
+  if (state.lastPoint) {
+    drawSegment(state.lastPoint, point);
+  }
+  state.lastPoint = point;
+});
+
+function finishStroke(event) {
+  if (!state.isDrawing || event.pointerId !== state.activePointerId) return;
+  state.isDrawing = false;
+  state.activePointerId = null;
+  state.lastPoint = null;
+  saveHistory();
+}
+
+canvas.addEventListener("pointerup", finishStroke);
+canvas.addEventListener("pointercancel", finishStroke);
+
+// Kleuren kiezen
+colorButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    setColor(btn.dataset.color, btn);
+  });
+});
+
+// Pen en Gum knoppen
+penBtn.addEventListener("click", () => setTool("pen"));
+eraserBtn.addEventListener("click", () => setTool("eraser"));
+
+// Lijndikte kiezen
+sizeButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.size = Number(btn.dataset.size);
+    sizeButtons.forEach((b) => b.classList.toggle("active", b === btn));
+  });
+});
+
+// Stap terug (Undo)
+undoBtn.addEventListener("click", () => {
+  if (state.history.length <= 1) return;
+  state.history.pop();
+  const previous = state.history[state.history.length - 1];
+  restoreSnapshot(previous);
+  undoBtn.disabled = state.history.length <= 1;
+});
+
+// Alles wissen
+clearBtn.addEventListener("click", () => {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, rect.width, rect.height);
+  saveHistory();
+});
+
+// Opslaan als PNG
+saveBtn.addEventListener("click", () => {
+  const filename = `tekening-${new Date().toISOString().slice(0, 10)}.png`;
+
+  const triggerDownload = (url, revokeAfter) => {
+    const link = document.createElement("a");
+    link.download = filename;
+    link.href = url;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    if (revokeAfter) {
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+  };
+
+  if (canvas.toBlob) {
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        triggerDownload(canvas.toDataURL("image/png"), false);
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      triggerDownload(url, true);
+    }, "image/png");
+  } else {
+    triggerDownload(canvas.toDataURL("image/png"), false);
+  }
+});
+
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+// --- Voorbeelden & Stap-voor-stap natekenen ---
+
+function getGuideTransform(width, height) {
+  const padding = 48;
+  const size = Math.max(120, Math.min(width - padding * 2, height - 130));
+  const offsetX = (width - size) / 2;
+  const offsetY = Math.max(40, (height - size - 56) / 2);
+  return { size, offsetX, offsetY };
+}
+
+function drawNormalizedStroke(targetCtx, stroke, transform, progress = 1) {
+  if (!stroke || stroke.length < 2 || progress <= 0) return;
+  const { size, offsetX, offsetY } = transform;
+  const maxIdx = Math.max(1, Math.floor((stroke.length - 1) * progress));
+
+  targetCtx.beginPath();
+  targetCtx.moveTo(offsetX + (stroke[0][0] / 100) * size, offsetY + (stroke[0][1] / 100) * size);
+  for (let i = 1; i <= maxIdx; i++) {
+    targetCtx.lineTo(offsetX + (stroke[i][0] / 100) * size, offsetY + (stroke[i][1] / 100) * size);
+  }
+  targetCtx.stroke();
+}
+
+function clearGuideCanvas() {
+  const rect = guideCanvas.parentElement.getBoundingClientRect();
+  guideCtx.clearRect(0, 0, rect.width, rect.height);
+}
+
+function renderGuidePreviousSteps(transform) {
+  const steps = guideState.template.steps;
+  guideCtx.save();
+  guideCtx.strokeStyle = "rgba(37, 99, 235, 0.28)";
+  guideCtx.lineWidth = 4;
+  guideCtx.lineCap = "round";
+  guideCtx.lineJoin = "round";
+  guideCtx.setLineDash([8, 6]);
+
+  for (let s = 0; s < guideState.stepIndex; s++) {
+    for (const stroke of steps[s].strokes) {
+      drawNormalizedStroke(guideCtx, stroke, transform, 1);
+    }
+  }
+  guideCtx.restore();
+}
+
+function renderGuideStatic() {
+  if (!guideState.template) return;
+  const rect = guideCanvas.parentElement.getBoundingClientRect();
+  const transform = getGuideTransform(rect.width, rect.height);
+  clearGuideCanvas();
+  renderGuidePreviousSteps(transform);
+
+  const currentStep = guideState.template.steps[guideState.stepIndex];
+  guideCtx.save();
+  guideCtx.strokeStyle = "rgba(37, 99, 235, 0.85)";
+  guideCtx.lineWidth = 5;
+  guideCtx.lineCap = "round";
+  guideCtx.lineJoin = "round";
+  for (const stroke of currentStep.strokes) {
+    drawNormalizedStroke(guideCtx, stroke, transform, 1);
+  }
+  guideCtx.restore();
+}
+
+function animateCurrentStep() {
+  if (guideState.animFrameId) {
+    cancelAnimationFrame(guideState.animFrameId);
+    guideState.animFrameId = null;
+  }
+  if (!guideState.template) return;
+
+  const currentStep = guideState.template.steps[guideState.stepIndex];
+  const totalStrokes = currentStep.strokes.length;
+  const durationPerStroke = 550;
+  const startTime = performance.now();
+
+  function frame(now) {
+    if (!guideState.template) return;
+    const rect = guideCanvas.parentElement.getBoundingClientRect();
+    const transform = getGuideTransform(rect.width, rect.height);
+
+    clearGuideCanvas();
+    renderGuidePreviousSteps(transform);
+
+    const elapsed = now - startTime;
+    const completedStrokes = Math.floor(elapsed / durationPerStroke);
+    const activeProgress = Math.min(1, (elapsed % durationPerStroke) / durationPerStroke);
+
+    guideCtx.save();
+    guideCtx.strokeStyle = "rgba(37, 99, 235, 0.9)";
+    guideCtx.lineWidth = 5;
+    guideCtx.lineCap = "round";
+    guideCtx.lineJoin = "round";
+
+    for (let i = 0; i < totalStrokes; i++) {
+      if (i < completedStrokes) {
+        drawNormalizedStroke(guideCtx, currentStep.strokes[i], transform, 1);
+      } else if (i === completedStrokes) {
+        drawNormalizedStroke(guideCtx, currentStep.strokes[i], transform, activeProgress);
+      }
+    }
+    guideCtx.restore();
+
+    if (completedStrokes < totalStrokes) {
+      guideState.animFrameId = requestAnimationFrame(frame);
+    } else {
+      guideState.animFrameId = null;
+    }
+  }
+
+  guideState.animFrameId = requestAnimationFrame(frame);
+}
+
+function updateGuideUI() {
+  if (!guideState.template) {
+    stepGuideBar.classList.add("hidden");
+    return;
+  }
+  const steps = guideState.template.steps;
+  const idx = guideState.stepIndex;
+
+  stepGuideBar.classList.remove("hidden");
+  stepBadge.textContent = `Stap ${idx + 1}/${steps.length}`;
+  stepText.textContent = steps[idx].text;
+  prevStepBtn.disabled = idx === 0;
+  nextStepBtn.textContent = idx === steps.length - 1 ? "Klaar ✓" : "Volgende ▶";
+}
+
+function startTemplate(template) {
+  guideState.template = template;
+  guideState.stepIndex = 0;
+  templateModal.classList.add("hidden");
+  updateGuideUI();
+  animateCurrentStep();
+}
+
+function closeGuide() {
+  if (guideState.animFrameId) {
+    cancelAnimationFrame(guideState.animFrameId);
+    guideState.animFrameId = null;
+  }
+  guideState.template = null;
+  guideState.stepIndex = 0;
+  clearGuideCanvas();
+  updateGuideUI();
+}
+
+function buildCategoryTabs(activeCategory = "Alles") {
+  if (typeof DRAWING_TEMPLATES === "undefined") return;
+  const categories = ["Alles", ...new Set(DRAWING_TEMPLATES.map((t) => t.category))];
+  categoryTabs.innerHTML = "";
+
+  for (const cat of categories) {
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.className = "category-tab" + (cat === activeCategory ? " active" : "");
+    tab.textContent = cat;
+    tab.addEventListener("click", () => {
+      buildCategoryTabs(cat);
+      buildTemplateGallery(cat);
+    });
+    categoryTabs.appendChild(tab);
+  }
+}
+
+function buildTemplateGallery(filterCategory = "Alles") {
+  if (typeof DRAWING_TEMPLATES === "undefined") return;
+  templateGrid.innerHTML = "";
+
+  const list =
+    filterCategory === "Alles"
+      ? DRAWING_TEMPLATES
+      : DRAWING_TEMPLATES.filter((t) => t.category === filterCategory);
+
+  for (const tpl of list) {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "template-card";
+
+    const preview = document.createElement("canvas");
+    preview.width = 100;
+    preview.height = 100;
+    preview.className = "template-preview";
+
+    const pCtx = preview.getContext("2d");
+    pCtx.strokeStyle = "#1e293b";
+    pCtx.lineWidth = 3;
+    pCtx.lineCap = "round";
+    pCtx.lineJoin = "round";
+    const t = { size: 80, offsetX: 10, offsetY: 10 };
+    for (const step of tpl.steps) {
+      for (const stroke of step.strokes) {
+        drawNormalizedStroke(pCtx, stroke, t, 1);
+      }
+    }
+
+    const nameEl = document.createElement("span");
+    nameEl.className = "template-name";
+    nameEl.textContent = tpl.name;
+
+    const catEl = document.createElement("span");
+    catEl.className = "template-cat";
+    catEl.textContent = `${tpl.category} • ${tpl.steps.length} stappen`;
+
+    card.appendChild(preview);
+    card.appendChild(nameEl);
+    card.appendChild(catEl);
+    card.addEventListener("click", () => startTemplate(tpl));
+    templateGrid.appendChild(card);
+  }
+}
+
+templatesBtn.addEventListener("click", () => {
+  templateModal.classList.remove("hidden");
+});
+
+closeModalBtn.addEventListener("click", () => {
+  templateModal.classList.add("hidden");
+});
+
+templateModal.addEventListener("click", (event) => {
+  if (event.target === templateModal) {
+    templateModal.classList.add("hidden");
+  }
+});
+
+replayStepBtn.addEventListener("click", animateCurrentStep);
+
+prevStepBtn.addEventListener("click", () => {
+  if (!guideState.template || guideState.stepIndex <= 0) return;
+  guideState.stepIndex -= 1;
+  updateGuideUI();
+  animateCurrentStep();
+});
+
+nextStepBtn.addEventListener("click", () => {
+  if (!guideState.template) return;
+  if (guideState.stepIndex < guideState.template.steps.length - 1) {
+    guideState.stepIndex += 1;
+    updateGuideUI();
+    animateCurrentStep();
+  } else {
+    closeGuide();
+  }
+});
+
+closeGuideBtn.addEventListener("click", closeGuide);
+
+buildCategoryTabs("Alles");
+buildTemplateGallery("Alles");

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>Teken App</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-container">
+    <!-- Bovenste kleine knoppenbalk voor extra gemak -->
+    <header class="top-bar" aria-label="Extra hulpmiddelen">
+      <div class="size-picker" role="group" aria-label="Dikte">
+        <button type="button" class="size-btn" data-size="4" title="Dun" aria-label="Dunne lijn">
+          <span class="size-dot" style="width: 8px; height: 8px;"></span>
+        </button>
+        <button type="button" class="size-btn active" data-size="10" title="Normaal" aria-label="Normale lijn">
+          <span class="size-dot" style="width: 14px; height: 14px;"></span>
+        </button>
+        <button type="button" class="size-btn" data-size="22" title="Dik" aria-label="Dikke lijn">
+          <span class="size-dot" style="width: 22px; height: 22px;"></span>
+        </button>
+      </div>
+
+      <div class="action-buttons">
+        <button type="button" id="templatesBtn" class="action-btn action-btn-guide" title="Kies een voorbeeld om na te tekenen" aria-label="Voorbeelden">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="4" />
+            <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor" stroke="none" />
+            <path d="M21 15l-5-5L5 21" />
+          </svg>
+          <span>Voorbeelden</span>
+        </button>
+        <button type="button" id="undoBtn" class="action-btn" title="Stap terug" aria-label="Stap terug" disabled>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 14L4 9l5-5" />
+            <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+          </svg>
+        </button>
+        <button type="button" id="clearBtn" class="action-btn" title="Alles wissen" aria-label="Alles wissen">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18" />
+            <path d="M8 6V4h8v2" />
+            <path d="M19 6l-1 14H6L5 6" />
+          </svg>
+        </button>
+        <button type="button" id="saveBtn" class="action-btn action-btn-label" title="Save image" aria-label="Save image">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span>Opslaan</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Tekenvlak -->
+    <main class="canvas-wrapper">
+      <canvas id="drawingCanvas"></canvas>
+      <canvas id="guideCanvas" aria-hidden="true"></canvas>
+
+      <!-- Zwevende kaart voor stap-voor-stap natekenen -->
+      <section id="stepGuideBar" class="step-guide-bar hidden" aria-label="Stap voor stap tekenen">
+        <div class="step-guide-info">
+          <span id="stepBadge" class="step-badge">Stap 1/4</span>
+          <span id="stepText" class="step-text">Teken het rondje</span>
+        </div>
+        <div class="step-guide-controls">
+          <button type="button" id="replayStepBtn" class="guide-ctrl-btn" title="Stap opnieuw laten zien" aria-label="Opnieuw laten zien">↻</button>
+          <button type="button" id="prevStepBtn" class="guide-ctrl-btn" title="Vorige stap" aria-label="Vorige stap">◀</button>
+          <button type="button" id="nextStepBtn" class="guide-ctrl-btn guide-ctrl-primary" title="Volgende stap" aria-label="Volgende stap">Volgende ▶</button>
+          <button type="button" id="closeGuideBtn" class="guide-ctrl-btn guide-ctrl-close" title="Sluit voorbeeld" aria-label="Sluiten">✕</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Galerij met plaatjes om na te tekenen -->
+    <div id="templateModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="modalTitle">Kies wat je wilt natekenen!</h2>
+          <button type="button" id="closeModalBtn" class="modal-close-btn" aria-label="Sluiten">✕</button>
+        </div>
+        <div id="categoryTabs" class="category-tabs" role="tablist" aria-label="Categorieën"></div>
+        <div id="templateGrid" class="template-grid"></div>
+      </div>
+    </div>
+
+    <!-- Onderste balk met kleuren, pen en gum -->
+    <footer class="bottom-toolbar" aria-label="Kleuren en gereedschap">
+      <div class="colors-group" role="group" aria-label="Kleuren">
+        <button type="button" class="color-btn active" data-color="#1e1e24" style="--swatch: #1e1e24;" aria-label="Zwart" title="Zwart"></button>
+        <button type="button" class="color-btn" data-color="#ef4444" style="--swatch: #ef4444;" aria-label="Rood" title="Rood"></button>
+        <button type="button" class="color-btn" data-color="#f97316" style="--swatch: #f97316;" aria-label="Oranje" title="Oranje"></button>
+        <button type="button" class="color-btn" data-color="#eab308" style="--swatch: #eab308;" aria-label="Geel" title="Geel"></button>
+        <button type="button" class="color-btn" data-color="#22c55e" style="--swatch: #22c55e;" aria-label="Groen" title="Groen"></button>
+        <button type="button" class="color-btn" data-color="#3b82f6" style="--swatch: #3b82f6;" aria-label="Blauw" title="Blauw"></button>
+        <button type="button" class="color-btn" data-color="#a855f7" style="--swatch: #a855f7;" aria-label="Paars" title="Paars"></button>
+        <button type="button" class="color-btn" data-color="#ec4899" style="--swatch: #ec4899;" aria-label="Roze" title="Roze"></button>
+        <button type="button" class="color-btn" data-color="#92400e" style="--swatch: #92400e;" aria-label="Bruin" title="Bruin"></button>
+        <button type="button" class="color-btn color-white" data-color="#ffffff" style="--swatch: #ffffff;" aria-label="Wit" title="Wit"></button>
+      </div>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <div class="tools-group" role="group" aria-label="Pen en Gum">
+        <button type="button" id="penBtn" class="tool-btn active" aria-label="Pen" title="Pen">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+          </svg>
+          <span>Pen</span>
+        </button>
+
+        <button type="button" id="eraserBtn" class="tool-btn" aria-label="Gum" title="Gum">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21" />
+            <path d="M22 21H7" />
+            <path d="m5 11 9 9" />
+          </svg>
+          <span>Gum</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="guides.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
