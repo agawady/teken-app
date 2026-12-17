@@ -17,6 +17,11 @@ const closeModalBtn = document.getElementById("closeModalBtn");
 const categoryTabs = document.getElementById("categoryTabs");
 const levelTabButtons = Array.from(document.querySelectorAll(".level-tab"));
 const templateGrid = document.getElementById("templateGrid");
+const hoverPreview = document.getElementById("hoverPreview");
+const hoverPreviewCanvas = document.getElementById("hoverPreviewCanvas");
+const hoverPreviewCtx = hoverPreviewCanvas.getContext("2d");
+const hoverPreviewName = document.getElementById("hoverPreviewName");
+const hoverPreviewSub = document.getElementById("hoverPreviewSub");
 
 const stepGuideBar = document.getElementById("stepGuideBar");
 const stepBadge = document.getElementById("stepBadge");
@@ -444,7 +449,51 @@ function buildCategoryTabs(activeCategory = "Alles") {
   }
 }
 
+function positionHoverPreview(clientX, clientY) {
+  const margin = 16;
+  const offset = 20;
+  const boxW = hoverPreview.offsetWidth || 288;
+  const boxH = hoverPreview.offsetHeight || 330;
+
+  let left = clientX + offset;
+  if (left + boxW + margin > window.innerWidth) {
+    left = clientX - boxW - offset;
+  }
+  left = Math.max(margin, Math.min(left, window.innerWidth - boxW - margin));
+
+  let top = clientY - boxH / 2;
+  top = Math.max(margin, Math.min(top, window.innerHeight - boxH - margin));
+
+  hoverPreview.style.left = `${left}px`;
+  hoverPreview.style.top = `${top}px`;
+}
+
+function showHoverPreview(tpl, steps, event) {
+  if (event.pointerType && event.pointerType !== "mouse") return;
+  hoverPreviewCtx.clearRect(0, 0, hoverPreviewCanvas.width, hoverPreviewCanvas.height);
+  hoverPreviewCtx.strokeStyle = "#0f172a";
+  hoverPreviewCtx.lineWidth = 6;
+  hoverPreviewCtx.lineCap = "round";
+  hoverPreviewCtx.lineJoin = "round";
+  const t = { size: 448, offsetX: 36, offsetY: 36 };
+  for (const step of steps) {
+    for (const stroke of step.strokes) {
+      drawNormalizedStroke(hoverPreviewCtx, stroke, t, 1);
+    }
+  }
+  const levelLabel = currentLevel === "moeilijk" ? "Moeilijk" : "Makkelijk";
+  hoverPreviewName.textContent = tpl.name;
+  hoverPreviewSub.textContent = `${tpl.category} • ${levelLabel} • ${steps.length} stappen`;
+  hoverPreview.classList.remove("hidden");
+  positionHoverPreview(event.clientX, event.clientY);
+}
+
+function hideHoverPreview() {
+  hoverPreview.classList.add("hidden");
+}
+
 function buildTemplateGallery(filterCategory = "Alles") {
+  hideHoverPreview();
   templateGrid.innerHTML = "";
 
   const list =
@@ -487,7 +536,17 @@ function buildTemplateGallery(filterCategory = "Alles") {
     card.appendChild(preview);
     card.appendChild(nameEl);
     card.appendChild(catEl);
-    card.addEventListener("click", () => startTemplate({ ...tpl, steps }));
+    card.addEventListener("pointerenter", (e) => showHoverPreview(tpl, steps, e));
+    card.addEventListener("pointermove", (e) => {
+      if (!hoverPreview.classList.contains("hidden") && (!e.pointerType || e.pointerType === "mouse")) {
+        positionHoverPreview(e.clientX, e.clientY);
+      }
+    });
+    card.addEventListener("pointerleave", hideHoverPreview);
+    card.addEventListener("click", () => {
+      hideHoverPreview();
+      startTemplate({ ...tpl, steps });
+    });
     templateGrid.appendChild(card);
   }
 }
@@ -506,14 +565,18 @@ templatesBtn.addEventListener("click", () => {
 });
 
 closeModalBtn.addEventListener("click", () => {
+  hideHoverPreview();
   templateModal.classList.add("hidden");
 });
 
 templateModal.addEventListener("click", (event) => {
   if (event.target === templateModal) {
+    hideHoverPreview();
     templateModal.classList.add("hidden");
   }
 });
+
+templateGrid.addEventListener("scroll", hideHoverPreview);
 
 replayStepBtn.addEventListener("click", animateCurrentStep);
 
