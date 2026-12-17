@@ -497,8 +497,30 @@ function hideHoverPreview() {
   hoverPreview.classList.add("hidden");
 }
 
+let galleryObserver = null;
+
+function drawTemplateThumbnail(preview, steps) {
+  if (preview.dataset.drawn) return;
+  preview.dataset.drawn = "1";
+  const pCtx = preview.getContext("2d");
+  pCtx.strokeStyle = "#1e293b";
+  pCtx.lineWidth = 2.6;
+  pCtx.lineCap = "round";
+  pCtx.lineJoin = "round";
+  const t = { size: 84, offsetX: 8, offsetY: 8 };
+  for (const step of steps) {
+    for (const stroke of step.strokes) {
+      drawNormalizedStroke(pCtx, stroke, t, 1);
+    }
+  }
+}
+
 function buildTemplateGallery(filterCategory = "Alles") {
   hideHoverPreview();
+  if (galleryObserver) {
+    galleryObserver.disconnect();
+    galleryObserver = null;
+  }
   templateGrid.innerHTML = "";
 
   const list =
@@ -506,6 +528,24 @@ function buildTemplateGallery(filterCategory = "Alles") {
       ? loadedTemplates
       : loadedTemplates.filter((t) => t.category === filterCategory);
 
+  const canvasStepsMap = new WeakMap();
+  if ("IntersectionObserver" in window) {
+    galleryObserver = new IntersectionObserver(
+      (entries, obs) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const c = entry.target;
+            const steps = canvasStepsMap.get(c);
+            if (steps) drawTemplateThumbnail(c, steps);
+            obs.unobserve(c);
+          }
+        }
+      },
+      { root: templateGrid, rootMargin: "240px 0px" }
+    );
+  }
+
+  const frag = document.createDocumentFragment();
   for (const tpl of list) {
     const steps = getTemplateSteps(tpl, currentLevel);
     const card = document.createElement("button");
@@ -517,16 +557,11 @@ function buildTemplateGallery(filterCategory = "Alles") {
     preview.height = 100;
     preview.className = "template-preview";
 
-    const pCtx = preview.getContext("2d");
-    pCtx.strokeStyle = "#1e293b";
-    pCtx.lineWidth = 2.6;
-    pCtx.lineCap = "round";
-    pCtx.lineJoin = "round";
-    const t = { size: 84, offsetX: 8, offsetY: 8 };
-    for (const step of steps) {
-      for (const stroke of step.strokes) {
-        drawNormalizedStroke(pCtx, stroke, t, 1);
-      }
+    if (galleryObserver) {
+      canvasStepsMap.set(preview, steps);
+      galleryObserver.observe(preview);
+    } else {
+      drawTemplateThumbnail(preview, steps);
     }
 
     const nameEl = document.createElement("span");
@@ -552,8 +587,9 @@ function buildTemplateGallery(filterCategory = "Alles") {
       hideHoverPreview();
       startTemplate({ ...tpl, steps });
     });
-    templateGrid.appendChild(card);
+    frag.appendChild(card);
   }
+  templateGrid.appendChild(frag);
 }
 
 levelTabButtons.forEach((btn) => {
