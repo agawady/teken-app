@@ -468,8 +468,13 @@ function positionHoverPreview(clientX, clientY) {
   hoverPreview.style.top = `${top}px`;
 }
 
+let lastTouchTime = 0;
+window.addEventListener("touchstart", () => {
+  lastTouchTime = Date.now();
+}, { passive: true });
+
 function showHoverPreview(tpl, steps, event) {
-  if (event.pointerType && event.pointerType !== "mouse") return;
+  if (Date.now() - lastTouchTime < 800) return;
   hoverPreviewCtx.clearRect(0, 0, hoverPreviewCanvas.width, hoverPreviewCanvas.height);
   hoverPreviewCtx.strokeStyle = "#0f172a";
   hoverPreviewCtx.lineWidth = 6;
@@ -536,13 +541,13 @@ function buildTemplateGallery(filterCategory = "Alles") {
     card.appendChild(preview);
     card.appendChild(nameEl);
     card.appendChild(catEl);
-    card.addEventListener("pointerenter", (e) => showHoverPreview(tpl, steps, e));
-    card.addEventListener("pointermove", (e) => {
-      if (!hoverPreview.classList.contains("hidden") && (!e.pointerType || e.pointerType === "mouse")) {
+    card.addEventListener("mouseenter", (e) => showHoverPreview(tpl, steps, e));
+    card.addEventListener("mousemove", (e) => {
+      if (!hoverPreview.classList.contains("hidden") && Date.now() - lastTouchTime >= 800) {
         positionHoverPreview(e.clientX, e.clientY);
       }
     });
-    card.addEventListener("pointerleave", hideHoverPreview);
+    card.addEventListener("mouseleave", hideHoverPreview);
     card.addEventListener("click", () => {
       hideHoverPreview();
       startTemplate({ ...tpl, steps });

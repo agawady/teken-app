@@ -9,7 +9,7 @@
   <title>Teken App</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=9" />
 </head>
 <body>
   <div class="app-container">
@@ -94,12 +94,14 @@
         </div>
         <div id="templateGrid" class="template-grid"></div>
       </div>
-      <div id="hoverPreview" class="hover-preview hidden" aria-hidden="true">
-        <canvas id="hoverPreviewCanvas" width="520" height="520"></canvas>
-        <div class="hover-preview-meta">
-          <span id="hoverPreviewName" class="hover-preview-name"></span>
-          <span id="hoverPreviewSub" class="hover-preview-sub"></span>
-        </div>
+    </div>
+
+    <!-- Vergrote preview bij muis-hover -->
+    <div id="hoverPreview" class="hover-preview hidden" aria-hidden="true">
+      <canvas id="hoverPreviewCanvas" width="520" height="520"></canvas>
+      <div class="hover-preview-meta">
+        <span id="hoverPreviewName" class="hover-preview-name"></span>
+        <span id="hoverPreviewSub" class="hover-preview-sub"></span>
       </div>
     </div>
 
@@ -141,7 +143,7 @@
     </footer>
   </div>
 
-  <script src="guides.js"></script>
-  <script src="app.js"></script>
+  <script src="guides.js?v=9"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>
