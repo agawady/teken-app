@@ -12,7 +12,19 @@ const clearBtn = document.getElementById("clearBtn");
 const saveBtn = document.getElementById("saveBtn");
 
 const templatesBtn = document.getElementById("templatesBtn");
+const templatesBtnLabel = document.getElementById("templatesBtnLabel");
+const saveBtnLabel = document.getElementById("saveBtnLabel");
+const penBtnLabel = document.getElementById("penBtnLabel");
+const eraserBtnLabel = document.getElementById("eraserBtnLabel");
+const langBtn = document.getElementById("langBtn");
+const langBtnLabel = document.getElementById("langBtnLabel");
+const langModal = document.getElementById("langModal");
+const langModalTitle = document.getElementById("langModalTitle");
+const closeLangModalBtn = document.getElementById("closeLangModalBtn");
+const langOptionButtons = Array.from(document.querySelectorAll(".lang-option-btn"));
+
 const templateModal = document.getElementById("templateModal");
+const modalTitle = document.getElementById("modalTitle");
 const closeModalBtn = document.getElementById("closeModalBtn");
 const categoryTabs = document.getElementById("categoryTabs");
 const levelTabButtons = Array.from(document.querySelectorAll(".level-tab"));
@@ -47,6 +59,284 @@ const guideState = {
   stepIndex: 0,
   animFrameId: null,
 };
+
+// --- Meertaligheid (Nederlands, English, العربية) ---
+const TRANSLATIONS = {
+  nl: {
+    dir: "ltr",
+    pageTitle: "Teken App",
+    changeLang: "Taal wijzigen",
+    chooseLangTitle: "Kies een taal",
+    close: "Sluiten",
+    examples: "Voorbeelden",
+    examplesTitle: "Kies een voorbeeld om na te tekenen",
+    undo: "Stap terug",
+    clear: "Alles wissen",
+    save: "Opslaan",
+    saveTitle: "Tekening opslaan als afbeelding",
+    saveFilenamePrefix: "tekening",
+    pen: "Pen",
+    eraser: "Gum",
+    sizes: { "4": "Dun", "10": "Normaal", "22": "Dik" },
+    colors: {
+      "#1e1e24": "Zwart",
+      "#ef4444": "Rood",
+      "#f97316": "Oranje",
+      "#eab308": "Geel",
+      "#22c55e": "Groen",
+      "#3b82f6": "Blauw",
+      "#a855f7": "Paars",
+      "#ec4899": "Roze",
+      "#92400e": "Bruin",
+      "#ffffff": "Wit",
+    },
+    galleryTitle: "Kies wat je wilt natekenen!",
+    levelEasyTab: "⭐ Makkelijk (4–5 stappen)",
+    levelHardTab: "🔥 Moeilijk (meer detail)",
+    levelEasy: "Makkelijk",
+    levelHard: "Moeilijk",
+    stepsWord: (n) => `${n} stappen`,
+    stepBadge: (cur, total) => `Stap ${cur}/${total}`,
+    replayStep: "Stap opnieuw laten zien",
+    prevStep: "Vorige stap",
+    nextStep: "Volgende ▶",
+    prevArrow: "◀",
+    doneStep: "Klaar ✓",
+    closeGuide: "Sluit voorbeeld",
+    categories: {
+      Alles: "Alles",
+      "Zelfbedachte dingen": "Zelfbedachte dingen",
+      Minecraft: "Minecraft",
+      "Pokémon": "Pokémon",
+      Kunst: "Kunst",
+      Landmarks: "Landmarks",
+      Plekken: "Plekken",
+      "Spullen & Tech": "Spullen & Tech",
+      Gebouwen: "Gebouwen",
+      Dieren: "Dieren",
+      Voertuigen: "Voertuigen",
+      "Eten & Natuur": "Eten & Natuur",
+    },
+  },
+  en: {
+    dir: "ltr",
+    pageTitle: "Teken App — Drawing Studio",
+    changeLang: "Change Language",
+    chooseLangTitle: "Choose a language",
+    close: "Close",
+    examples: "Examples",
+    examplesTitle: "Pick a drawing to trace step by step",
+    undo: "Undo",
+    clear: "Clear all",
+    save: "Save",
+    saveTitle: "Save drawing as image",
+    saveFilenamePrefix: "drawing",
+    pen: "Pen",
+    eraser: "Eraser",
+    sizes: { "4": "Thin", "10": "Medium", "22": "Thick" },
+    colors: {
+      "#1e1e24": "Black",
+      "#ef4444": "Red",
+      "#f97316": "Orange",
+      "#eab308": "Yellow",
+      "#22c55e": "Green",
+      "#3b82f6": "Blue",
+      "#a855f7": "Purple",
+      "#ec4899": "Pink",
+      "#92400e": "Brown",
+      "#ffffff": "White",
+    },
+    galleryTitle: "Pick what you want to draw!",
+    levelEasyTab: "⭐ Easy (4–5 steps)",
+    levelHardTab: "🔥 Hard (more detail)",
+    levelEasy: "Easy",
+    levelHard: "Hard",
+    stepsWord: (n) => `${n} steps`,
+    stepBadge: (cur, total) => `Step ${cur}/${total}`,
+    replayStep: "Replay step animation",
+    prevStep: "Previous step",
+    nextStep: "Next ▶",
+    prevArrow: "◀",
+    doneStep: "Done ✓",
+    closeGuide: "Close guide",
+    categories: {
+      Alles: "All",
+      "Zelfbedachte dingen": "Custom Ideas",
+      Minecraft: "Minecraft",
+      "Pokémon": "Pokémon",
+      Kunst: "Art",
+      Landmarks: "Landmarks",
+      Plekken: "Places",
+      "Spullen & Tech": "Objects & Tech",
+      Gebouwen: "Buildings",
+      Dieren: "Animals",
+      Voertuigen: "Vehicles",
+      "Eten & Natuur": "Food & Nature",
+    },
+  },
+  ar: {
+    dir: "rtl",
+    pageTitle: "تطبيق الرسم — Teken App",
+    changeLang: "تغيير اللغة",
+    chooseLangTitle: "اختر اللغة",
+    close: "إغلاق",
+    examples: "أمثلة",
+    examplesTitle: "اختر رسمة لتتعلم رسمها خطوة بخطوة",
+    undo: "تراجع",
+    clear: "مسح الكل",
+    save: "حفظ",
+    saveTitle: "حفظ الرسمة كصورة",
+    saveFilenamePrefix: "drawing",
+    pen: "قلم",
+    eraser: "ممحاة",
+    sizes: { "4": "رفيع", "10": "متوسط", "22": "عريض" },
+    colors: {
+      "#1e1e24": "أسود",
+      "#ef4444": "أحمر",
+      "#f97316": "برتقالي",
+      "#eab308": "أصفر",
+      "#22c55e": "أخضر",
+      "#3b82f6": "أزرق",
+      "#a855f7": "بنفسجي",
+      "#ec4899": "وردي",
+      "#92400e": "بني",
+      "#ffffff": "أبيض",
+    },
+    galleryTitle: "اختر ما تريد رسمه!",
+    levelEasyTab: "⭐ سهل (4–5 خطوات)",
+    levelHardTab: "🔥 صعب (تفاصيل أكثر)",
+    levelEasy: "سهل",
+    levelHard: "صعب",
+    stepsWord: (n) => `${n} خطوات`,
+    stepBadge: (cur, total) => `خطوة ${cur}/${total}`,
+    replayStep: "إعادة عرض الخطوة",
+    prevStep: "الخطوة السابقة",
+    nextStep: "التالي ◀",
+    prevArrow: "▶",
+    doneStep: "تم ✓",
+    closeGuide: "إغلاق الدليل",
+    categories: {
+      Alles: "الكل",
+      "Zelfbedachte dingen": "ابتكاراتنا",
+      Minecraft: "ماينكرافت",
+      "Pokémon": "بوكيمون",
+      Kunst: "فن",
+      Landmarks: "معالم عالمية",
+      Plekken: "أماكن",
+      "Spullen & Tech": "أشياء وتقنية",
+      Gebouwen: "مبانٍ",
+      Dieren: "حيوانات",
+      Voertuigen: "مركبات",
+      "Eten & Natuur": "طعام وطبيعة",
+    },
+  },
+};
+
+function getSavedLang() {
+  try {
+    const saved = localStorage.getItem("tekenAppLang");
+    if (saved && TRANSLATIONS[saved]) return saved;
+  } catch {
+    // Ignore storage access errors
+  }
+  return "nl";
+}
+
+let currentLang = getSavedLang();
+
+function tr() {
+  return TRANSLATIONS[currentLang] || TRANSLATIONS.nl;
+}
+
+function translateCategory(cat) {
+  const map = tr().categories || {};
+  return map[cat] || cat;
+}
+
+function applyLanguage(lang, persist = true) {
+  if (!TRANSLATIONS[lang]) lang = "nl";
+  currentLang = lang;
+  if (persist) {
+    try {
+      localStorage.setItem("tekenAppLang", lang);
+    } catch {
+      // Ignore storage errors
+    }
+  }
+  const t = tr();
+  document.documentElement.lang = lang;
+  document.documentElement.dir = t.dir;
+  document.title = t.pageTitle;
+
+  langBtnLabel.textContent = t.changeLang;
+  langBtn.title = t.changeLang;
+  langBtn.setAttribute("aria-label", t.changeLang);
+  langModalTitle.textContent = t.chooseLangTitle;
+  closeLangModalBtn.setAttribute("aria-label", t.close);
+
+  templatesBtnLabel.textContent = t.examples;
+  templatesBtn.title = t.examplesTitle;
+  templatesBtn.setAttribute("aria-label", t.examples);
+
+  undoBtn.title = t.undo;
+  undoBtn.setAttribute("aria-label", t.undo);
+
+  clearBtn.title = t.clear;
+  clearBtn.setAttribute("aria-label", t.clear);
+
+  saveBtnLabel.textContent = t.save;
+  saveBtn.title = t.saveTitle;
+  saveBtn.setAttribute("aria-label", t.save);
+
+  penBtnLabel.textContent = t.pen;
+  penBtn.title = t.pen;
+  penBtn.setAttribute("aria-label", t.pen);
+
+  eraserBtnLabel.textContent = t.eraser;
+  eraserBtn.title = t.eraser;
+  eraserBtn.setAttribute("aria-label", t.eraser);
+
+  sizeButtons.forEach((btn) => {
+    const label = t.sizes[btn.dataset.size] || btn.title;
+    btn.title = label;
+    btn.setAttribute("aria-label", label);
+  });
+
+  colorButtons.forEach((btn) => {
+    const label = t.colors[btn.dataset.color] || btn.title;
+    btn.title = label;
+    btn.setAttribute("aria-label", label);
+  });
+
+  modalTitle.textContent = t.galleryTitle;
+  closeModalBtn.setAttribute("aria-label", t.close);
+
+  levelTabButtons.forEach((btn) => {
+    btn.textContent = btn.dataset.level === "moeilijk" ? t.levelHardTab : t.levelEasyTab;
+  });
+
+  replayStepBtn.title = t.replayStep;
+  replayStepBtn.setAttribute("aria-label", t.replayStep);
+  prevStepBtn.title = t.prevStep;
+  prevStepBtn.setAttribute("aria-label", t.prevStep);
+  prevStepBtn.textContent = t.prevArrow;
+  closeGuideBtn.title = t.closeGuide;
+  closeGuideBtn.setAttribute("aria-label", t.closeGuide);
+
+  langOptionButtons.forEach((btn) => {
+    const isActive = btn.dataset.lang === lang;
+    btn.classList.toggle("active", isActive);
+    btn.setAttribute("aria-checked", isActive ? "true" : "false");
+  });
+
+  if (typeof buildCategoryTabs === "function") {
+    buildCategoryTabs(currentCategory);
+    buildTemplateGallery(currentCategory);
+  }
+  if (typeof updateGuideUI === "function") {
+    updateGuideUI();
+  }
+}
 
 function getCanvasPoint(event) {
   const rect = canvas.getBoundingClientRect();
@@ -234,7 +524,7 @@ clearBtn.addEventListener("click", () => {
 
 // Opslaan als PNG
 saveBtn.addEventListener("click", () => {
-  const filename = `tekening-${new Date().toISOString().slice(0, 10)}.png`;
+  const filename = `${tr().saveFilenamePrefix}-${new Date().toISOString().slice(0, 10)}.png`;
 
   const triggerDownload = (url, revokeAfter) => {
     const link = document.createElement("a");
@@ -385,12 +675,14 @@ function updateGuideUI() {
   }
   const steps = guideState.template.steps;
   const idx = guideState.stepIndex;
+  const t = tr();
 
   stepGuideBar.classList.remove("hidden");
-  stepBadge.textContent = `Stap ${idx + 1}/${steps.length}`;
+  stepBadge.textContent = t.stepBadge(idx + 1, steps.length);
   stepText.textContent = steps[idx].text;
   prevStepBtn.disabled = idx === 0;
-  nextStepBtn.textContent = idx === steps.length - 1 ? "Klaar ✓" : "Volgende ▶";
+  prevStepBtn.textContent = t.prevArrow;
+  nextStepBtn.textContent = idx === steps.length - 1 ? t.doneStep : t.nextStep;
 }
 
 function startTemplate(template) {
@@ -440,7 +732,7 @@ function buildCategoryTabs(activeCategory = "Alles") {
     const tab = document.createElement("button");
     tab.type = "button";
     tab.className = "category-tab" + (cat === activeCategory ? " active" : "");
-    tab.textContent = `${cat} (${count})`;
+    tab.textContent = `${translateCategory(cat)} (${count})`;
     tab.addEventListener("click", () => {
       buildCategoryTabs(cat);
       buildTemplateGallery(cat);
@@ -486,9 +778,10 @@ function showHoverPreview(tpl, steps, event) {
       drawNormalizedStroke(hoverPreviewCtx, stroke, t, 1);
     }
   }
-  const levelLabel = currentLevel === "moeilijk" ? "Moeilijk" : "Makkelijk";
+  const t = tr();
+  const levelLabel = currentLevel === "moeilijk" ? t.levelHard : t.levelEasy;
   hoverPreviewName.textContent = tpl.name;
-  hoverPreviewSub.textContent = `${tpl.category} • ${levelLabel} • ${steps.length} stappen`;
+  hoverPreviewSub.textContent = `${translateCategory(tpl.category)} • ${levelLabel} • ${t.stepsWord(steps.length)}`;
   hoverPreview.classList.remove("hidden");
   positionHoverPreview(event.clientX, event.clientY);
 }
@@ -570,8 +863,9 @@ function buildTemplateGallery(filterCategory = "Alles") {
 
     const catEl = document.createElement("span");
     catEl.className = "template-cat";
-    const levelLabel = currentLevel === "moeilijk" ? "Moeilijk" : "Makkelijk";
-    catEl.textContent = `${levelLabel} • ${steps.length} stappen`;
+    const t = tr();
+    const levelLabel = currentLevel === "moeilijk" ? t.levelHard : t.levelEasy;
+    catEl.textContent = `${levelLabel} • ${t.stepsWord(steps.length)}`;
 
     card.appendChild(preview);
     card.appendChild(nameEl);
@@ -661,6 +955,36 @@ async function loadCentralTemplates() {
 
 closeGuideBtn.addEventListener("click", closeGuide);
 
-buildCategoryTabs("Alles");
-buildTemplateGallery("Alles");
+// Taalkiezer interactie
+langBtn.addEventListener("click", () => {
+  hideHoverPreview();
+  langModal.classList.remove("hidden");
+});
+
+closeLangModalBtn.addEventListener("click", () => {
+  langModal.classList.add("hidden");
+});
+
+langModal.addEventListener("click", (event) => {
+  if (event.target === langModal) {
+    langModal.classList.add("hidden");
+  }
+});
+
+langOptionButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    applyLanguage(btn.dataset.lang, true);
+    langModal.classList.add("hidden");
+  });
+});
+
+window.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    hideHoverPreview();
+    langModal.classList.add("hidden");
+    templateModal.classList.add("hidden");
+  }
+});
+
+applyLanguage(currentLang, false);
 loadCentralTemplates();
