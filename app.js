@@ -778,10 +778,10 @@ function showHoverPreview(tpl, steps, event) {
       drawNormalizedStroke(hoverPreviewCtx, stroke, t, 1);
     }
   }
-  const t = tr();
-  const levelLabel = currentLevel === "moeilijk" ? t.levelHard : t.levelEasy;
+  const dict = tr();
+  const levelLabel = currentLevel === "moeilijk" ? dict.levelHard : dict.levelEasy;
   hoverPreviewName.textContent = tpl.name;
-  hoverPreviewSub.textContent = `${translateCategory(tpl.category)} • ${levelLabel} • ${t.stepsWord(steps.length)}`;
+  hoverPreviewSub.textContent = `${translateCategory(tpl.category)} • ${levelLabel} • ${dict.stepsWord(steps.length)}`;
   hoverPreview.classList.remove("hidden");
   positionHoverPreview(event.clientX, event.clientY);
 }
