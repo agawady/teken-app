@@ -9,7 +9,7 @@
   <title>Teken App</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="style.css?v=11" />
+  <link rel="stylesheet" href="style.css?v=13" />
 </head>
 <body>
   <div class="app-container">
@@ -35,6 +35,13 @@
             <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
           </svg>
           <span id="langBtnLabel">Taal wijzigen</span>
+        </button>
+
+        <button type="button" id="videoBtn" class="video-btn" title="Bekijk de video" aria-label="Video">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+            <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11.02-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z" />
+          </svg>
+          <span id="videoBtnLabel">Video</span>
         </button>
       </div>
 
@@ -143,6 +150,19 @@
       </div>
     </div>
 
+    <!-- Video speler modal -->
+    <div id="videoModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="videoModalTitle">
+      <div class="modal-card video-modal-card">
+        <div class="modal-header">
+          <h2 id="videoModalTitle">Teken App Video</h2>
+          <button type="button" id="closeVideoModalBtn" class="modal-close-btn" aria-label="Sluiten">✕</button>
+        </div>
+        <div class="video-player-wrap">
+          <video id="promoVideo" class="promo-video" src="teken_app_promo_1080p.mp4" controls playsinline preload="metadata"></video>
+        </div>
+      </div>
+    </div>
+
     <!-- Vergrote preview bij muis-hover -->
     <div id="hoverPreview" class="hover-preview hidden" aria-hidden="true">
       <canvas id="hoverPreviewCanvas" width="520" height="520"></canvas>
@@ -190,7 +210,7 @@
     </footer>
   </div>
 
-  <script src="guides.js?v=12"></script>
-  <script src="app.js?v=12"></script>
+  <script src="guides.js?v=13"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>

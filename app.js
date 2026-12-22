@@ -23,6 +23,13 @@ const langModalTitle = document.getElementById("langModalTitle");
 const closeLangModalBtn = document.getElementById("closeLangModalBtn");
 const langOptionButtons = Array.from(document.querySelectorAll(".lang-option-btn"));
 
+const videoBtn = document.getElementById("videoBtn");
+const videoBtnLabel = document.getElementById("videoBtnLabel");
+const videoModal = document.getElementById("videoModal");
+const videoModalTitle = document.getElementById("videoModalTitle");
+const closeVideoModalBtn = document.getElementById("closeVideoModalBtn");
+const promoVideo = document.getElementById("promoVideo");
+
 const templateModal = document.getElementById("templateModal");
 const modalTitle = document.getElementById("modalTitle");
 const closeModalBtn = document.getElementById("closeModalBtn");
@@ -67,6 +74,9 @@ const TRANSLATIONS = {
     pageTitle: "Teken App",
     changeLang: "Taal wijzigen",
     chooseLangTitle: "Kies een taal",
+    video: "Video",
+    videoTitle: "Bekijk de uitlegvideo",
+    videoModalTitle: "Teken App Video",
     close: "Sluiten",
     examples: "Voorbeelden",
     examplesTitle: "Kies een voorbeeld om na te tekenen",
@@ -123,6 +133,9 @@ const TRANSLATIONS = {
     pageTitle: "Teken App — Drawing Studio",
     changeLang: "Change Language",
     chooseLangTitle: "Choose a language",
+    video: "Video",
+    videoTitle: "Watch the intro video",
+    videoModalTitle: "Teken App Video",
     close: "Close",
     examples: "Examples",
     examplesTitle: "Pick a drawing to trace step by step",
@@ -179,6 +192,9 @@ const TRANSLATIONS = {
     pageTitle: "تطبيق الرسم — Teken App",
     changeLang: "تغيير اللغة",
     chooseLangTitle: "اختر اللغة",
+    video: "فيديو",
+    videoTitle: "شاهد فيديو الشرح",
+    videoModalTitle: "فيديو تطبيق الرسم",
     close: "إغلاق",
     examples: "أمثلة",
     examplesTitle: "اختر رسمة لتتعلم رسمها خطوة بخطوة",
@@ -273,6 +289,12 @@ function applyLanguage(lang, persist = true) {
   langBtn.setAttribute("aria-label", t.changeLang);
   langModalTitle.textContent = t.chooseLangTitle;
   closeLangModalBtn.setAttribute("aria-label", t.close);
+
+  videoBtnLabel.textContent = t.video;
+  videoBtn.title = t.videoTitle;
+  videoBtn.setAttribute("aria-label", t.video);
+  videoModalTitle.textContent = t.videoModalTitle;
+  closeVideoModalBtn.setAttribute("aria-label", t.close);
 
   templatesBtnLabel.textContent = t.examples;
   templatesBtn.title = t.examplesTitle;
@@ -978,11 +1000,38 @@ langOptionButtons.forEach((btn) => {
   });
 });
 
+// Video modal interactie
+function openVideoModal() {
+  hideHoverPreview();
+  videoModal.classList.remove("hidden");
+  promoVideo.currentTime = 0;
+  const playPromise = promoVideo.play();
+  if (playPromise && typeof playPromise.catch === "function") {
+    playPromise.catch(() => {
+      // Autoplay blocked by browser policy; user can press play in controls
+    });
+  }
+}
+
+function closeVideoModal() {
+  promoVideo.pause();
+  videoModal.classList.add("hidden");
+}
+
+videoBtn.addEventListener("click", openVideoModal);
+closeVideoModalBtn.addEventListener("click", closeVideoModal);
+videoModal.addEventListener("click", (event) => {
+  if (event.target === videoModal) {
+    closeVideoModal();
+  }
+});
+
 window.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     hideHoverPreview();
     langModal.classList.add("hidden");
     templateModal.classList.add("hidden");
+    closeVideoModal();
   }
 });
 
