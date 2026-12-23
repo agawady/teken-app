@@ -116,6 +116,7 @@ const TRANSLATIONS = {
     categories: {
       Alles: "Alles",
       "Zelfbedachte dingen": "Zelfbedachte dingen",
+      Filmkarakters: "Filmkarakters",
       Minecraft: "Minecraft",
       "Pokémon": "Pokémon",
       Kunst: "Kunst",
@@ -175,6 +176,7 @@ const TRANSLATIONS = {
     categories: {
       Alles: "All",
       "Zelfbedachte dingen": "Custom Ideas",
+      Filmkarakters: "Movie Characters",
       Minecraft: "Minecraft",
       "Pokémon": "Pokémon",
       Kunst: "Art",
@@ -234,6 +236,7 @@ const TRANSLATIONS = {
     categories: {
       Alles: "الكل",
       "Zelfbedachte dingen": "ابتكاراتنا",
+      Filmkarakters: "شخصيات الأفلام",
       Minecraft: "ماينكرافت",
       "Pokémon": "بوكيمون",
       Kunst: "فن",
