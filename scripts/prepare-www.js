@@ -11,6 +11,7 @@ const files = [
   "templates.json",
   "manifest.json",
   "icon.svg",
+  "teken_app_promo_1080p.mp4",
 ];
 
 fs.mkdirSync(outDir, { recursive: true });
